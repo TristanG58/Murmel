@@ -1,0 +1,59 @@
+// This Pine Script™ is subject to the terms of the Mozilla Public License 2.0
+// https://mozilla.org/MPL/2.0/
+// © Murmel Trading
+
+//@version=5
+indicator("MA 50/100/200", overlay=true)
+
+// === EINSTELLUNGEN ===
+// MA Typ
+maType = input.string("SMA", "MA Typ", options=["SMA", "EMA"])
+
+// Perioden
+len50  = input.int(50,  "MA 50 Periode",  minval=1)
+len100 = input.int(100, "MA 100 Periode", minval=1)
+len200 = input.int(200, "MA 200 Periode", minval=1)
+
+// Farben
+col50  = input.color(color.new(color.yellow, 0), "MA 50 Farbe")
+col100 = input.color(color.new(color.orange, 0), "MA 100 Farbe")
+col200 = input.color(color.new(color.red, 0),    "MA 200 Farbe")
+
+// Linienbreite
+width50  = input.int(2, "MA 50 Breite",  minval=1, maxval=5)
+width100 = input.int(2, "MA 100 Breite", minval=1, maxval=5)
+width200 = input.int(3, "MA 200 Breite", minval=1, maxval=5)
+
+// === MA BERECHNUNG ===
+calcMA(src, len) =>
+    maType == "SMA" ? ta.sma(src, len) : ta.ema(src, len)
+
+ma50  = calcMA(close, len50)
+ma100 = calcMA(close, len100)
+ma200 = calcMA(close, len200)
+
+// === PLOTS ===
+plot(ma50,  "MA 50",  color=col50,  linewidth=width50)
+plot(ma100, "MA 100", color=col100, linewidth=width100)
+plot(ma200, "MA 200", color=col200, linewidth=width200)
+
+// === TREND HINTERGRUND (Optional) ===
+showBg = input.bool(false, "Trend-Hintergrund anzeigen")
+bullish = ma50 > ma100 and ma100 > ma200
+bearish = ma50 < ma100 and ma100 < ma200
+
+bgColor = showBg ? (bullish ? color.new(color.green, 90) : bearish ? color.new(color.red, 90) : na) : na
+bgcolor(bgColor)
+
+// === ALERTS ===
+// MA50 kreuzt MA100
+alertcondition(ta.crossover(ma50, ma100),  "MA50 kreuzt MA100 aufwärts", "MA50 hat MA100 nach oben gekreuzt")
+alertcondition(ta.crossunder(ma50, ma100), "MA50 kreuzt MA100 abwärts", "MA50 hat MA100 nach unten gekreuzt")
+
+// MA50 kreuzt MA200 (Golden/Death Cross)
+alertcondition(ta.crossover(ma50, ma200),  "Golden Cross (MA50/MA200)", "Golden Cross: MA50 kreuzt MA200 aufwärts")
+alertcondition(ta.crossunder(ma50, ma200), "Death Cross (MA50/MA200)",  "Death Cross: MA50 kreuzt MA200 abwärts")
+
+// Preis kreuzt MA200
+alertcondition(ta.crossover(close, ma200),  "Preis über MA200", "Preis hat MA200 nach oben gekreuzt")
+alertcondition(ta.crossunder(close, ma200), "Preis unter MA200", "Preis hat MA200 nach unten gekreuzt")
